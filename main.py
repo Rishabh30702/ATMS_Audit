@@ -4,7 +4,7 @@ from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QLabel, QPushButton, QVBoxLayout,
     QHBoxLayout, QFrame, QTableWidget, QTableWidgetItem, QLineEdit,
     QSizePolicy, QMessageBox, QSplitter, QWidget, QStyle, QToolButton, QHeaderView,
-    QScrollArea
+    QScrollArea,QGridLayout
 )
 from PyQt5.QAxContainer import QAxWidget
 from PyQt5.QtCore import Qt, QSize
@@ -20,43 +20,49 @@ from PyQt5.QtGui import QPixmap
 transaction_data = [
     (1, "2024-07-19 11:20", "A1", "Audit Footage 12", "$00:25", "XYZ-123",
      "Cash", "Car", "A1", "001", "Audit Footage 12",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\videos\video12.mp4",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\thumbnails\thumb12.png",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\thumbnails\thumb12.png"),
+     "videos/video12.mp4",
+     "thumbnails/thumb12.png",
+     "thumbnails/thumb12.png"),
+
     (2, "2024-07-19 11:10", "A1", "Audit Footage 13", "$00:30", "XYZ-124",
      "Card", "Truck", "A1", "002", "Audit Footage 13",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\videos\video13.mp4",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\thumbnails\thumb13.png",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\thumbnails\thumb13.png"),
+     "videos/video13.mp4",
+     "thumbnails/thumb13.png",
+     "thumbnails/thumb13.png"),
+
     (3, "2024-07-19 11:00", "A2", "Audit Footage 14", "$00:35", "XYZ-125",
      "Pass", "Bike", "A2", "003", "Audit Footage 14",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\videos\video14.mp4",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\thumbnails\thumb14.png",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\thumbnails\thumb14.png"),
+     "videos/video14.mp4",
+     "thumbnails/thumb14.png",
+     "thumbnails/thumb14.png"),
+
     (4, "2024-07-19 10:50", "A3", "Audit Footage 15", "$00:40", "XYZ-126",
      "Cash", "Car", "A3", "004", "Audit Footage 15",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\videos\video15.mp4",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\thumbnails\thumb15.png",
-     r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\thumbnails\thumb15.png"),
+     "videos/video15.mp4",
+     "thumbnails/thumb15.png",
+     "thumbnails/thumb15.png")
 ]
 
 # Populate additional sample data for demonstration purposes
 for i in range(5, 40):
+    video_path = f"videos/video{i}.mp4"
+    thumb_path = f"thumbnails/thumb{i}.png"
+
     transaction_data.append((
         i,
-        f"2024-07-19 10:{50 - (i % 60):02d}", # Timestamp
-        f"A{i%5 + 1}", # TC Class
-        f"Audit Footage {10 + i}", # AVC
-        f"${20 + i}", # Amount / Duration (re-used for both in this example)
-        f"XYZ-{100 + i}", # VehRegNo
-        "Cash" if i % 3 == 0 else "Card", # Payment Mode
-        ["Car", "Truck", "Bike", "Bus", "Van"][i % 5], # Vehicle Class
-        f"A{i%5 + 1}", # Booth
-        f"00{i:03d}", # Camera (original txn[9] is 001, 002 etc)
-        f"Audit Footage {10 + i}", # Title (original txn[10] is Audit Footage)
-        r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\videos\video12.mp4", # Sample Video Path
-        r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\thumbnails\thumb12.png", # Sample LP Image Path
-        r"C:\Users\ASUS\OneDrive\Desktop\audit_app\audit_app\thumbnails\thumb12.png" # Sample All Images Path
+        f"2024-07-19 10:{50 - (i % 60):02d}",  # Timestamp
+        f"A{i%5 + 1}",  # TC Class
+        f"Audit Footage {10 + i}",  # AVC
+        f"${20 + i}",  # Amount / Duration
+        f"XYZ-{100 + i}",  # VehRegNo
+        "Cash" if i % 3 == 0 else "Card",  # Payment Mode
+        ["Car", "Truck", "Bike", "Bus", "Van"][i % 5],  # Vehicle Class
+        f"A{i%5 + 1}",  # Booth
+        f"00{i:03d}",  # Camera
+        f"Audit Footage {10 + i}",  # Title
+        video_path,     # Relative Video Path
+        thumb_path,     # Relative Thumbnail
+        thumb_path      # Relative All Images Path
     ))
 
 
@@ -73,7 +79,7 @@ class AuditApp(QMainWindow):
         """
         super().__init__()
         self.setWindowTitle("Audit App with Embedded Windows Media Player")
-        self.setGeometry(150, 80, 1600, 900) # Set initial window position and size
+        self.showMaximized() # Set initial window position and size
 
         self.current_video_path = None # Stores the path of the currently playing video
 
@@ -98,23 +104,32 @@ class AuditApp(QMainWindow):
         self.left_layout.setContentsMargins(12, 12, 12, 12) # Padding around content
         self.left_layout.setSpacing(15) # Spacing between widgets
 
-        # --- Filter Section ---
+       # --- Filter Section ---
         self.filters_frame = QFrame()
-        self.filters_layout = QVBoxLayout(self.filters_frame)
+        self.filters_layout = QGridLayout(self.filters_frame)
         self.filters_layout.setSpacing(10)
+        self.filters_layout.setContentsMargins(0, 0, 0, 0)
+
         filter_labels = [
             "Lane:", "Shift:", "User:", "Vehicle Class:", "Exempt Class:",
             "Payment Mode:", "Pass Type:", "Tran Filter:", "Start Date:", "End Date:"
         ]
-        self.filter_entries = {} # Dictionary to store QLineEdit widgets for filters
-        for label in filter_labels:
-            lbl = QLabel(label)
-            lbl.setStyleSheet("color: white; font-weight: bold; font-size: 11pt;")
-            edit = QLineEdit()
-            edit.setStyleSheet("background-color: #2e3237; color: white; border-radius: 3px; padding: 6px;")
-            self.filters_layout.addWidget(lbl)
-            self.filters_layout.addWidget(edit)
-            self.filter_entries[label] = edit # Store the QLineEdit for later access
+
+        self.filter_entries = {}
+        for row, label_text in enumerate(filter_labels):
+                lbl = QLabel(label_text)
+                lbl.setStyleSheet("color: white; font-weight: bold; font-size: 10pt;")
+                edit = QLineEdit()
+                edit.setStyleSheet(
+                    "background-color: #2e3237; color: white; border-radius: 3px; padding: 6px; font-size: 10pt;"
+                )
+                lbl.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+                edit.setMinimumHeight(30)
+
+                self.filters_layout.addWidget(lbl, row, 0)
+                self.filters_layout.addWidget(edit, row, 1)
+                self.filter_entries[label_text] = edit
+
         self.left_layout.addWidget(self.filters_frame)
 
         # --- Buttons Section (Refresh and Done) ---
